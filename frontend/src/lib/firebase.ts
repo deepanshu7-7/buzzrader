@@ -29,7 +29,7 @@ const firebaseConfig = {
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
   firebaseConfig.projectId &&
-  !firebaseConfig.apiKey.includes('your-firebase-api-key') &&
+  !firebaseConfig.apiKey.includes('AIzaSyDN3dbsMjcqEiWTLKYwOWXbVrr9OkQjutw') &&
   !firebaseConfig.apiKey.includes('AIzaSyA0B1C2')
 );
 
