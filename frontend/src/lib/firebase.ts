@@ -26,11 +26,21 @@ const firebaseConfig = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || '',
 };
 
+function isRealFirebaseValue(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.includes('<') || trimmed.includes('>')) return false;
+  if (trimmed.includes('your-firebase-')) return false;
+  if (trimmed.includes('ExampleKey')) return false;
+  if (trimmed.includes('AIzaSyA0B1C2')) return false;
+  if (trimmed.includes('replace-with')) return false;
+  return true;
+}
+
 export const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey &&
-  firebaseConfig.projectId &&
-  !firebaseConfig.apiKey.includes('AIzaSyDN3dbsMjcqEiWTLKYwOWXbVrr9OkQjutw') &&
-  !firebaseConfig.apiKey.includes('AIzaSyA0B1C2')
+  isRealFirebaseValue(firebaseConfig.apiKey) &&
+  isRealFirebaseValue(firebaseConfig.projectId) &&
+  isRealFirebaseValue(firebaseConfig.authDomain)
 );
 
 let app: FirebaseApp | undefined;
@@ -148,6 +158,11 @@ function formatFirebaseAuthError(err: any): Error {
     wrapped.code = code;
     return wrapped;
   }
+  if (message.toLowerCase().includes('illegal url for new iframe')) {
+    return new Error(
+      'Invalid Firebase Auth Domain or API Key (looks like a placeholder value). Replace NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN and NEXT_PUBLIC_FIREBASE_API_KEY in Vercel Environment Variables with your real Firebase Console values, then redeploy.'
+    );
+  }
   return new Error(message || 'Firebase authentication failed.');
 }
 
@@ -243,9 +258,10 @@ export async function signInWithGoogleWithFallback(): Promise<{
   } catch (popupErr: any) {
     const isPopupBlocked =
       popupErr?.code === 'auth/popup-blocked' ||
-      (typeof popupErr?.message === 'string' && popupErr.message.toLowerCase().includes('popup'));
+      (typeof popupErr?.message === 'string' &&
+        popupErr.message.toLowerCase().includes('popup blocked'));
 
-    if (isPopupBlocked && popupErr?.code !== 'auth/popup-closed-by-user') {
+    if (isPopupBlocked) {
       await signInWithGoogleRedirect();
       return {
         success: false,
